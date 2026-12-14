@@ -38,6 +38,7 @@ import type {
     ChallengeView,
     RaidView,
 } from './battle.types';
+import { realtime } from '../realtime/realtime.hub';
 
 /**
  * Contra a IA, o jogador é o time A e a IA é o time B. Entre dois jogadores,
@@ -622,6 +623,10 @@ export class BattleService {
         if (!saved) {
             return null;
         }
+
+        // Tempo real: o adversário (e quem está assistindo) fica sabendo na hora.
+        if (saved.opponentId) realtime.toUsers([saved.userId, saved.opponentId], { type: 'battle', id: saved.id });
+        realtime.toTopic(`battle:${saved.id}`, { type: 'battle', id: saved.id });
 
         // Batalha contra o chefe semanal: o dano que ele levou conta para a vida total da semana.
         if (saved.status === 'finished' && saved.raidWeek) {

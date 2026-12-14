@@ -45,7 +45,7 @@ export function raidOf(date: Date): RaidBoss {
         battleHp: 9000,
         totalHp: 150_000,
         attemptsPerDay: 3,
-        reward: { gold: 500, diamonds: 20 },
+        reward: { gold: 2000, diamonds: 50 },
         endsAt: new Date(start.getTime() + 7 * 86_400_000),
     };
 }

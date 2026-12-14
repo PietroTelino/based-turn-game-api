@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { BattleRecord } from '../../battles/battle.types';
 import type { Achievement } from '../progression.catalog';
+import { priceOf, rotationOf } from '../progression.catalog';
 import { DAILY_MISSIONS, dailyPeriod, missionsFor } from '../progression.missions';
 import { ProgressionService } from '../progression.service';
 import type { Currency, FinishedBattle, Metrics, ProgressionStore } from '../progression.service';
@@ -32,11 +33,10 @@ class MemoryStore implements ProgressionStore {
     async unlocked() { return [...this.chars]; }
     async completed() { return [...this.done].map(([achievementId, completedAt]) => ({ achievementId, completedAt })); }
     async metrics() { return this.m; }
-    async complete(_u: string, a: Achievement, refund: number) {
+    async complete(_u: string, a: Achievement) {
         if (this.done.has(a.id)) return false;
         this.done.set(a.id, new Date());
-        if (a.reward.character && !refund) this.chars.add(a.reward.character);
-        this.gold += (a.reward.gold ?? 0) + refund;
+        this.gold += a.reward.gold ?? 0;
         this.diamonds += a.reward.diamonds ?? 0;
         return true;
     }
@@ -98,11 +98,33 @@ function setup() {
 }
 
 describe('ProgressionService', () => {
-    it('o jogador começa só com os seis personagens iniciais', async () => {
+    it('o jogador começa só com os seis personagens iniciais (e a rotação da semana)', async () => {
         const { service } = setup();
 
         assert.equal(await service.lockedOf(ANA, ['piromante', 'cavaleiro', 'sacerdote', 'barbaro', 'arqueiro']), null);
         assert.equal(await service.lockedOf(ANA, ['piromante', 'ladino']), 'ladino');
+    });
+
+    it('a rotação libera um personagem de cada faixa por semana, sem comprar', async () => {
+        const { service } = setup();
+        const view = await service.view(ANA);
+
+        // Semana de 09/11/2026: Harpia, Paladino e Vampiro.
+        assert.deepEqual(view.rotation.characterIds, ['harpia', 'paladino', 'vampiro']);
+        assert.equal(view.rotation.endsAt.toISOString(), '2026-11-16T00:00:00.000Z');
+        assert.ok(!view.owned.includes('harpia'));
+        assert.equal(await service.lockedOf(ANA, ['piromante', 'harpia']), null);
+        // Na semana seguinte, outros três.
+        assert.notDeepEqual(rotationOf(new Date('2026-11-21T00:00:00Z')).characterIds, view.rotation.characterIds);
+    });
+
+    it('os pacotes de diamantes aparecem, mas a compra ainda está bloqueada', async () => {
+        const { service } = setup();
+        const view = await service.view(ANA);
+
+        assert.ok(view.diamondPacks.length > 0 && view.diamondPacks.every((pack) => !pack.available));
+        await assert.rejects(service.buyDiamonds('punhado'), /comingSoon/);
+        await assert.rejects(service.buyDiamonds('nada'), /unknownPack/);
     });
 
     it('a vitória paga ouro uma vez só e completa a primeira conquista', async () => {
@@ -125,19 +147,27 @@ describe('ProgressionService', () => {
         assert.equal(store.gold, 0);
     });
 
-    it('a conquista desbloqueia o personagem; se já foi comprado, devolve ouro', async () => {
+    it('as conquistas só dão recursos: o personagem vem da loja', async () => {
         const { store, service } = setup();
 
-        store.gold = 600;
-        await service.buy(ANA, 'ladino', 'gold');
-        assert.equal(store.gold, 0);
-
         store.m.wins = 5;
-        const view = await service.view(ANA);
+        let view = await service.view(ANA);
 
-        assert.ok(view.owned.includes('ladino'));
-        // 100 (primeira vitória) + 50 + 300 de devolução (cinco vitórias, que daria o Ladino)
+        assert.ok(!view.owned.includes('ladino'));
+        // 100 (primeira vitória) + 350 (cinco vitórias)
         assert.equal(store.gold, 450);
+        assert.ok(view.achievements.every((a) => !('character' in a.reward)));
+
+        store.gold = 12000;
+        view = await service.buy(ANA, 'ladino', 'gold');
+        assert.ok(view.owned.includes('ladino'));
+        assert.equal(store.gold, 0);
+    });
+
+    it('os preços da loja são 20 vezes os antigos', () => {
+        assert.deepEqual(priceOf('ladino'), { gold: 12000, diamonds: 600 });
+        assert.deepEqual(priceOf('bardo'), { gold: 24000, diamonds: 1200 });
+        assert.deepEqual(priceOf('vampiro'), { gold: 50000, diamonds: 2400 });
     });
 
     it('não compra sem saldo nem o que já tem', async () => {
@@ -218,7 +248,7 @@ describe('ProgressionService', () => {
 
         let view = await service.claimLogin(ANA);
 
-        assert.deepEqual([view.login.day, view.login.claimedToday, store.gold], [1, true, 50]);
+        assert.deepEqual([view.login.day, view.login.claimedToday, store.gold], [1, true, 100]);
         await assert.rejects(service.claimLogin(ANA), /alreadyClaimed/);
 
         // Ontem foi o 6º dia: hoje é o 7º, o do baú grande.
@@ -226,7 +256,7 @@ describe('ProgressionService', () => {
         store.loginLastDay = '2026-11-13';
         view = await service.claimLogin(ANA);
         assert.equal(view.login.day, 7);
-        assert.equal(store.diamonds, 10);
+        assert.equal(store.diamonds, 20);
 
         // Depois do 7º, recomeça no 1º.
         store.loginStreak = 7;
@@ -244,10 +274,10 @@ describe('ProgressionService', () => {
 
         await service.onBattleFinished(battle({ id: 'c1', challengeDay: '2026-11-14', difficulty: 'hard' }));
         // 60 da vitória no difícil + 150 do desafio + 100 do nível 2, e 5 diamantes.
-        assert.deepEqual([store.gold, store.diamonds], [310, 5]);
+        assert.deepEqual([store.gold, store.diamonds], [660, 15]);
 
         await service.onBattleFinished(battle({ id: 'c2', challengeDay: '2026-11-14', difficulty: 'hard' }));
-        assert.equal(store.gold, 370);
+        assert.equal(store.gold, 720);
     });
 
     it('toda partida dá experiência; cada nível novo paga o prêmio dele', async () => {
@@ -288,16 +318,16 @@ describe('ProgressionService', () => {
 
         assert.deepEqual([pass.season, pass.tier, pass.premium], ['2026-11', 3, false]);
         await service.claim(ANA, { type: 'pass', tier: 3, track: 'free' });
-        assert.equal(store.gold, 100);
+        assert.equal(store.gold, 250);
         await assert.rejects(service.claim(ANA, { type: 'pass', tier: 4, track: 'free' }), /notCompleted/);
         await assert.rejects(service.claim(ANA, { type: 'pass', tier: 1, track: 'premium' }), /passNeeded/);
         await assert.rejects(service.buyPass(ANA), /insufficient/);
 
-        store.diamonds = 300;
+        store.diamonds = 700;
         pass = (await service.buyPass(ANA)).pass;
-        assert.deepEqual([pass.premium, store.diamonds], [true, 50]);
+        assert.deepEqual([pass.premium, store.diamonds], [true, 100]);
         await service.claim(ANA, { type: 'pass', tier: 3, track: 'premium' });
-        assert.deepEqual([store.gold, store.diamonds], [350, 65]);
+        assert.deepEqual([store.gold, store.diamonds], [1850, 130]);
         await assert.rejects(service.buyPass(ANA), /passOwned/);
     });
 

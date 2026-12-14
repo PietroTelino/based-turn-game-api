@@ -106,7 +106,7 @@
             "INVALID_TARGET": "Alvo inválido",
             "SKILL_USED_UP": "Essa habilidade já foi usada nesta batalha"
         },
-        "characterLocked": "Você ainda não desbloqueou {{id}}: complete a conquista dele ou compre na loja."
+        "characterLocked": "Você ainda não desbloqueou {{id}}: compre na loja."
     },
     "friends": {
         "self": "Você não pode adicionar a si mesmo.",
@@ -145,7 +145,7 @@
         "errorUnexpected": "Erro ao carregar as estatísticas"
     },
     "progression": {
-        "characterLocked": "Você ainda não desbloqueou {{id}}: complete a conquista dele ou compre na loja.",
+        "characterLocked": "Você ainda não desbloqueou {{id}}: compre na loja.",
         "unknownCharacter": "Personagem desconhecido: {{id}}",
         "notForSale": "Este personagem não está à venda.",
         "alreadyOwned": "Você já tem este personagem.",
@@ -159,6 +159,8 @@
             "diamonds": "Diamantes insuficientes."
         },
         "invalidAmount": "Quantidade inválida.",
-        "errorUnexpected": "Erro inesperado na progressão."
+        "errorUnexpected": "Erro inesperado na progressão.",
+        "comingSoon": "A compra de diamantes chega em breve.",
+        "unknownPack": "Pacote de diamantes desconhecido."
     }
 }

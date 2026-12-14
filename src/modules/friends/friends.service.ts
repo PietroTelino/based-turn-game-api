@@ -1,3 +1,5 @@
+import { realtime } from '../realtime/realtime.hub';
+
 /**
  * Amigos: pedidos de amizade, a lista de amigos (com a batalha em que cada um
  * está, para assistir) e os convites para a sala.
@@ -138,6 +140,8 @@ export class FriendsService {
             await this.store.createRequest(userId, targetId);
         }
 
+        realtime.toUsers([targetId], { type: 'friends' });
+
         return this.list(userId);
     }
 
@@ -147,6 +151,7 @@ export class FriendsService {
         if (!link || link.status !== 'pending' || link.addresseeId !== userId) throw new FriendsError('REQUEST_NOT_FOUND', 404, 'friends.requestNotFound');
 
         await this.store.accept(link.id);
+        realtime.toUsers([link.requesterId], { type: 'friends' });
 
         return this.list(userId);
     }
@@ -155,7 +160,10 @@ export class FriendsService {
     async remove(userId: string, otherId: string): Promise<FriendsView> {
         const link = await this.store.findLink(userId, otherId);
 
-        if (link) await this.store.remove(link.id);
+        if (link) {
+            await this.store.remove(link.id);
+            realtime.toUsers([otherId], { type: 'friends' });
+        }
 
         return this.list(userId);
     }
@@ -182,6 +190,7 @@ export class FriendsService {
         if (!(await this.areFriends(userId, friendId))) throw new FriendsError('NOT_FRIENDS', 403, 'friends.notFriends');
 
         await this.store.upsertInvite(room.id, userId, friendId);
+        realtime.toUsers([friendId], { type: 'invites' });
     }
 
     async dismissInvite(userId: string, inviteId: string): Promise<void> {

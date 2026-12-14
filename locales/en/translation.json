@@ -106,7 +106,7 @@
             "INVALID_TARGET": "Invalid target",
             "SKILL_USED_UP": "This skill was already used in this battle"
         },
-        "characterLocked": "You have not unlocked {{id}} yet: complete its achievement or buy it in the shop."
+        "characterLocked": "You have not unlocked {{id}} yet: buy it in the shop."
     },
     "friends": {
         "self": "You can't add yourself.",
@@ -145,7 +145,7 @@
         "errorUnexpected": "Error loading the statistics"
     },
     "progression": {
-        "characterLocked": "You have not unlocked {{id}} yet: complete its achievement or buy it in the shop.",
+        "characterLocked": "You have not unlocked {{id}} yet: buy it in the shop.",
         "unknownCharacter": "Unknown character: {{id}}",
         "notForSale": "This character is not for sale.",
         "alreadyOwned": "You already own this character.",
@@ -159,6 +159,8 @@
             "diamonds": "Not enough diamonds."
         },
         "invalidAmount": "Invalid amount.",
-        "errorUnexpected": "Unexpected progression error."
+        "errorUnexpected": "Unexpected progression error.",
+        "comingSoon": "Diamond purchases are coming soon.",
+        "unknownPack": "Unknown diamond pack."
     }
 }

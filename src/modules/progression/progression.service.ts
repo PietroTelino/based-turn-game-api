@@ -3,7 +3,7 @@ import type { EventMode } from '../../game';
 import { seasonEnd, seasonOf } from '../ranked/ranked.season';
 import { PASS_PRICE_DIAMONDS, PASS_TIERS, PASS_XP_PER_TIER, battleXp, levelOf, levelReward, passReward, titleOf } from './progression.levels';
 import type { BattleRecord } from '../battles/battle.types';
-import { ACHIEVEMENTS, CHARACTER_REFUND_GOLD, STARTER_CHARACTERS, battleGold, priceOf } from './progression.catalog';
+import { ACHIEVEMENTS, DIAMOND_PACKS, DIAMOND_PACKS_AVAILABLE, STARTER_CHARACTERS, battleGold, priceOf, rotationOf } from './progression.catalog';
 import type { Achievement, AchievementMetric, AchievementReward } from './progression.catalog';
 import {
     DAILY_MISSIONS,
@@ -42,7 +42,7 @@ export interface ProgressionStore {
     completed(userId: string): Promise<{ achievementId: string; completedAt: Date }[]>;
     metrics(userId: string, characterIds: string[]): Promise<Metrics>;
     /** Grava a conquista e entrega a recompensa, tudo junto. `false` se ela já estava completa. */
-    complete(userId: string, achievement: Achievement, refundGold: number): Promise<boolean>;
+    complete(userId: string, achievement: Achievement): Promise<boolean>;
     /** Compra: debita e desbloqueia juntos. */
     purchase(userId: string, characterId: string, currency: Currency, price: number): Promise<'ok' | 'owned' | 'insufficient'>;
     addFunds(userId: string, gold: number, diamonds: number): Promise<void>;
@@ -82,7 +82,9 @@ export class ProgressionError extends Error {
             | 'INVALID_AMOUNT'
             | 'UNKNOWN_REWARD'
             | 'NOT_COMPLETED'
-            | 'ALREADY_CLAIMED',
+            | 'ALREADY_CLAIMED'
+            | 'UNKNOWN_PACK'
+            | 'COMING_SOON',
         readonly status: number,
         readonly messageKey: string,
         readonly params: Record<string, string> = {},
@@ -126,8 +128,12 @@ export interface ProgressionView {
     diamonds: number;
     starters: string[];
     owned: string[];
+    /** Os personagens da loja liberados de graça nesta semana (dá para jogar sem comprar). */
+    rotation: { characterIds: string[]; endsAt: Date };
     achievements: AchievementView[];
-    shop: { characterId: string; gold: number; diamonds: number; owned: boolean; achievementId: string | null }[];
+    shop: { characterId: string; gold: number; diamonds: number; owned: boolean }[];
+    /** Pacotes de diamantes. `available` falso: a compra ainda não existe ("em breve"). */
+    diamondPacks: { id: string; diamonds: number; bonus: number; priceCents: number; available: boolean }[];
     missions: { daily: MissionView[]; weekly: MissionView[]; dailyResetsAt: Date; weeklyResetsAt: Date };
     stars: StarsView;
     login: LoginView;
@@ -232,9 +238,9 @@ export class ProgressionService {
         return [...new Set([...STARTER_CHARACTERS, ...(await this.store.unlocked(userId))])];
     }
 
-    /** O primeiro personagem do time que o jogador ainda não tem, ou `null`. */
+    /** O primeiro personagem do time que o jogador não pode usar (não tem nem está na rotação da semana), ou `null`. */
     async lockedOf(userId: string, team: string[]): Promise<string | null> {
-        const owned = new Set(await this.owned(userId));
+        const owned = new Set([...(await this.owned(userId)), ...rotationOf(this.now()).characterIds]);
 
         return team.find((id) => !owned.has(id) && this.characterIds().includes(id)) ?? null;
     }
@@ -260,6 +266,7 @@ export class ProgressionService {
             ...wallet,
             starters: [...STARTER_CHARACTERS],
             owned,
+            rotation: rotationOf(this.now()),
             achievements: ACHIEVEMENTS.map((a) => ({
                 id: a.id,
                 metric: a.metric.kind,
@@ -272,7 +279,8 @@ export class ProgressionService {
             })),
             shop: this.characterIds()
                 .filter((id) => priceOf(id))
-                .map((id) => ({ characterId: id, ...priceOf(id)!, owned: owned.includes(id), achievementId: ACHIEVEMENTS.find((a) => a.reward.character === id)?.id ?? null })),
+                .map((id) => ({ characterId: id, ...priceOf(id)!, owned: owned.includes(id) })),
+            diamondPacks: DIAMOND_PACKS.map((pack) => ({ ...pack, available: DIAMOND_PACKS_AVAILABLE })),
             missions,
             stars,
             login,
@@ -369,6 +377,13 @@ export class ProgressionService {
         const key = (date: Date) => date.toISOString().slice(0, 10);
 
         return { today: key(start), yesterday: key(new Date(start.getTime() - 86_400_000)), tomorrow: new Date(start.getTime() + 86_400_000) };
+    }
+
+    /** Compra de pacote de diamantes: ainda não há pagamento, então responde "em breve". */
+    async buyDiamonds(packId: string): Promise<never> {
+        if (!DIAMOND_PACKS.some((pack) => pack.id === packId)) throw new ProgressionError('UNKNOWN_PACK', 400, 'progression.unknownPack');
+
+        throw new ProgressionError('COMING_SOON', 403, 'progression.comingSoon');
     }
 
     async buy(userId: string, characterId: string, currency: Currency): Promise<ProgressionView> {
@@ -569,15 +584,12 @@ export class ProgressionService {
         if (!pending.length) return [];
 
         const metrics = await this.metrics(userId);
-        const owned = new Set(await this.owned(userId));
         const fresh: string[] = [];
 
         for (const achievement of pending) {
             if (metricValue(metrics, achievement.metric) < achievement.goal) continue;
 
-            const refund = achievement.reward.character && owned.has(achievement.reward.character) ? CHARACTER_REFUND_GOLD : 0;
-
-            if (await this.store.complete(userId, achievement, refund)) fresh.push(achievement.id);
+            if (await this.store.complete(userId, achievement)) fresh.push(achievement.id);
         }
 
         return fresh;

@@ -8,6 +8,7 @@ import { nextRankOf, rankFloorOf, rankOf, ratingChange, searchWindow } from './r
 import { SEASON_REWARDS, seasonEnd, seasonOf, softReset } from './ranked.season';
 import type { LeaderboardView } from './ranked.season';
 import type { DraftView, QueueView, RankedDraft, RankedProfile, RankedStore, RankedTicket } from './ranked.types';
+import { realtime } from '../realtime/realtime.hub';
 
 /**
  * Bilhete que ficou este tempo sem a tela perguntar pela fila é de quem fechou
@@ -269,7 +270,11 @@ export class RankedService {
             throw new RankedError('DRAFT_CONFLICT', 409, 'ranked.draft.conflict');
         }
 
-        return this.toDraftView(await this.settleDraft(saved, true), userId);
+        const view = this.toDraftView(await this.settleDraft(saved, true), userId);
+
+        realtime.toUsers([saved.hostId, saved.guestId], { type: 'draft', id: saved.id });
+
+        return view;
     }
 
     /** Sai da fila. Quem já foi pareado não sai: a partida existe. */
@@ -337,6 +342,8 @@ export class RankedService {
             const draft = await this.store.createDraft(host.userId, guest.userId, this.now());
 
             await this.store.setMatched([mine.id, opponent.id], draft.id);
+            // Tempo real: quem estava esperando na fila fica sabendo na hora que achou partida.
+            realtime.toUsers([mine.userId, opponent.userId], { type: 'ranked' });
         } catch (error) {
             // Sem isto os dois ficariam presos em "matching" até a reserva vencer.
             await this.store.release(first.id);

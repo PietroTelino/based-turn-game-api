@@ -8,6 +8,7 @@
  * O passe acompanha a temporada ranqueada (um mês, UTC): a experiência ganha
  * no mês sobe os degraus do passe. A trilha gratuita é de todos; a premium é
  * comprada com diamantes e só dá recursos (nada que dê vantagem na batalha).
+ * Completa, a premium paga 48.000 de ouro: dois personagens da faixa 2 da loja.
  */
 
 /** Experiência de uma partida terminada. */
@@ -57,10 +58,10 @@ export function titleOf(level: number): string {
 /** O passe da temporada. */
 export const PASS_TIERS = 30;
 export const PASS_XP_PER_TIER = 300;
-export const PASS_PRICE_DIAMONDS = 250;
+export const PASS_PRICE_DIAMONDS = 600;
 
 export function passReward(tier: number, track: 'free' | 'premium'): { gold: number; diamonds: number } {
     return track === 'free'
-        ? { gold: 100, diamonds: tier % 5 === 0 ? 10 : 0 }
-        : { gold: 250, diamonds: tier % 3 === 0 ? 15 : 0 };
+        ? { gold: 250, diamonds: tier % 5 === 0 ? 10 : 0 }
+        : { gold: 1600, diamonds: tier % 3 === 0 ? 30 : 0 };
 }

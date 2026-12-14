@@ -53,19 +53,15 @@ export class ProgressionRepository implements ProgressionStore {
         };
     }
 
-    async complete(userId: string, achievement: Achievement, refundGold: number) {
+    async complete(userId: string, achievement: Achievement) {
         return prisma.$transaction(async (tx) => {
             const created = await tx.userAchievement.createMany({ data: [{ userId, achievementId: achievement.id }], skipDuplicates: true });
 
             if (created.count === 0) return false;
 
-            const { gold = 0, diamonds = 0, character } = achievement.reward;
+            const { gold = 0, diamonds = 0 } = achievement.reward;
 
-            if (character && !refundGold) {
-                await tx.userCharacter.createMany({ data: [{ userId, characterId: character, source: 'achievement' }], skipDuplicates: true });
-            }
-
-            await tx.user.update({ where: { id: userId }, data: { gold: { increment: gold + refundGold }, diamonds: { increment: diamonds } } });
+            await tx.user.update({ where: { id: userId }, data: { gold: { increment: gold }, diamonds: { increment: diamonds } } });
 
             return true;
         });

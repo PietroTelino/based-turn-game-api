@@ -3,6 +3,7 @@ import type { RankedService } from '../ranked/ranked.service';
 import type { DraftView } from '../ranked/ranked.types';
 import { RoomError } from './room.errors';
 import type { OpenRoomView, RoomRecord, RoomRole, RoomStore, RoomView } from './room.types';
+import { realtime } from '../realtime/realtime.hub';
 
 /** Sem 0/O, 1/I/L: o código é ditado ou digitado de um jogador para o outro. */
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -113,6 +114,8 @@ export class RoomService {
             throw new RoomError('ROOM_FULL', 409, 'room.full');
         }
 
+        realtime.toUsers([room.hostId], { type: 'room', id: room.code });
+
         return this.get(userId, room.code);
     }
 
@@ -127,8 +130,11 @@ export class RoomService {
 
         // Lança RankedError (NOT_YOUR_DRAFT_TURN, INVALID_DRAFT_CHOICE...) se a escolha não vale.
         const draft = await this.drafts.draftActionById(userId, current.draftId, characterId);
+        const view = toView(await this.startIfDone(current, draft), role, draft);
 
-        return toView(await this.startIfDone(current, draft), role, draft);
+        realtime.toUsers([room.hostId, room.guestId], { type: 'room', id: room.code });
+
+        return view;
     }
 
     /**
@@ -144,6 +150,8 @@ export class RoomService {
         } else {
             await this.store.removeGuest(room.id, userId);
         }
+
+        realtime.toUsers([room.hostId, room.guestId], { type: 'room', id: room.code });
     }
 
     /** A sala como `role` a enxerga, com a seleção em dia. */

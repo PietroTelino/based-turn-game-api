@@ -207,6 +207,17 @@ server {
         proxy_read_timeout 30s;
     }
 
+    # /ws é o tempo real (WebSocket) da API: a conexão fica aberta, então
+    # precisa do Upgrade e de um tempo de leitura longo (o servidor manda ping a cada 30 s).
+    location /ws {
+        proxy_pass http://127.0.0.1:$API_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_read_timeout 120s;
+    }
+
     # O Vite põe um hash no nome destes arquivos: podem ficar em cache por um ano.
     location /assets/ {
         try_files \$uri =404;

@@ -53,6 +53,6 @@ export function dailyChallenge(day: string, characterIds: readonly string[]): Da
         difficulty: 'hard',
         modifiers,
         scale: 1.1,
-        reward: { gold: 150, diamonds: 5 },
+        reward: { gold: 500, diamonds: 15 },
     };
 }

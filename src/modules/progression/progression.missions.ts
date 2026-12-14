@@ -41,25 +41,25 @@ export interface MissionBattle {
 }
 
 export const DAILY_MISSIONS: readonly Mission[] = [
-    { id: 'jogar-3', goal: 3, metric: { kind: 'play' }, reward: { gold: 60 } },
-    { id: 'vencer-2', goal: 2, metric: { kind: 'win' }, reward: { gold: 80 } },
-    { id: 'vencer-mago', goal: 1, metric: { kind: 'winRole', role: 'mage' }, reward: { gold: 70 } },
-    { id: 'vencer-suporte', goal: 1, metric: { kind: 'winRole', role: 'support' }, reward: { gold: 70 } },
-    { id: 'vencer-tanque', goal: 1, metric: { kind: 'winRole', role: 'tank' }, reward: { gold: 70 } },
-    { id: 'vencer-assassino', goal: 1, metric: { kind: 'winRole', role: 'assassin' }, reward: { gold: 70 } },
-    { id: 'vencer-campanha', goal: 1, metric: { kind: 'winCampaign' }, reward: { gold: 80 } },
-    { id: 'vencer-torre', goal: 1, metric: { kind: 'winTower' }, reward: { gold: 90 } },
-    { id: 'jogar-pvp', goal: 1, metric: { kind: 'playVersus' }, reward: { gold: 90 } },
+    { id: 'jogar-3', goal: 3, metric: { kind: 'play' }, reward: { gold: 150 } },
+    { id: 'vencer-2', goal: 2, metric: { kind: 'win' }, reward: { gold: 200 } },
+    { id: 'vencer-mago', goal: 1, metric: { kind: 'winRole', role: 'mage' }, reward: { gold: 175 } },
+    { id: 'vencer-suporte', goal: 1, metric: { kind: 'winRole', role: 'support' }, reward: { gold: 175 } },
+    { id: 'vencer-tanque', goal: 1, metric: { kind: 'winRole', role: 'tank' }, reward: { gold: 175 } },
+    { id: 'vencer-assassino', goal: 1, metric: { kind: 'winRole', role: 'assassin' }, reward: { gold: 175 } },
+    { id: 'vencer-campanha', goal: 1, metric: { kind: 'winCampaign' }, reward: { gold: 200 } },
+    { id: 'vencer-torre', goal: 1, metric: { kind: 'winTower' }, reward: { gold: 225 } },
+    { id: 'jogar-pvp', goal: 1, metric: { kind: 'playVersus' }, reward: { gold: 225 } },
 ];
 
 export const WEEKLY_MISSIONS: readonly Mission[] = [
-    { id: 'vencer-10', goal: 10, metric: { kind: 'win' }, reward: { gold: 300 } },
-    { id: 'jogar-15', goal: 15, metric: { kind: 'play' }, reward: { gold: 250 } },
-    { id: 'dificil-3', goal: 3, metric: { kind: 'winHard' }, reward: { gold: 350, diamonds: 5 } },
-    { id: 'pvp-3', goal: 3, metric: { kind: 'winVersus' }, reward: { gold: 400, diamonds: 5 } },
-    { id: 'ranqueada-5', goal: 5, metric: { kind: 'playRanked' }, reward: { gold: 350 } },
-    { id: 'torre-3', goal: 3, metric: { kind: 'winTower' }, reward: { gold: 350 } },
-    { id: 'campanha-5', goal: 5, metric: { kind: 'winCampaign' }, reward: { gold: 300 } },
+    { id: 'vencer-10', goal: 10, metric: { kind: 'win' }, reward: { gold: 750 } },
+    { id: 'jogar-15', goal: 15, metric: { kind: 'play' }, reward: { gold: 625 } },
+    { id: 'dificil-3', goal: 3, metric: { kind: 'winHard' }, reward: { gold: 875, diamonds: 15 } },
+    { id: 'pvp-3', goal: 3, metric: { kind: 'winVersus' }, reward: { gold: 1000, diamonds: 15 } },
+    { id: 'ranqueada-5', goal: 5, metric: { kind: 'playRanked' }, reward: { gold: 875 } },
+    { id: 'torre-3', goal: 3, metric: { kind: 'winTower' }, reward: { gold: 875 } },
+    { id: 'campanha-5', goal: 5, metric: { kind: 'winCampaign' }, reward: { gold: 750 } },
 ];
 
 export const MISSIONS_PER_PERIOD = 3;
@@ -74,13 +74,13 @@ export const STAR_CHESTS: readonly { at: number; gold: number; diamonds: number 
 
 /** O prêmio de cada dia da sequência de login (do 1º ao 7º). Depois do 7º, recomeça no 1º. */
 export const LOGIN_REWARDS: readonly { gold: number; diamonds: number }[] = [
-    { gold: 50, diamonds: 0 },
-    { gold: 75, diamonds: 0 },
     { gold: 100, diamonds: 0 },
-    { gold: 125, diamonds: 0 },
     { gold: 150, diamonds: 0 },
     { gold: 200, diamonds: 0 },
-    { gold: 300, diamonds: 10 },
+    { gold: 250, diamonds: 0 },
+    { gold: 300, diamonds: 0 },
+    { gold: 400, diamonds: 0 },
+    { gold: 600, diamonds: 20 },
 ];
 
 /**
